@@ -482,15 +482,6 @@ before the connection is complete."
   (:documentation "The transport of a spawned agent: \"peer closed\" becomes the
 agent's exit (ACP-INTERNAL-ERROR with \"exitCode\")."))
 
-(defun %peer-closed-error-p (condition)
-  "rpc-backend-stdio's \"peer closed\" RPC-ERROR (-32603, no data), not a timeout
-and not an error answer of the agent."
-  (and (not (typep condition 'rpc-backend-stdio:stdio-rpc-timeout))
-       (eql (rpc-protocol:rpc-error-code condition) rpc-protocol:+internal-error+)
-       (null (rpc-protocol:rpc-error-data condition))
-       (let ((message (rpc-protocol:rpc-error-message condition)))
-         (and (stringp message) (eql 0 (search "stdio RPC peer closed" message))))))
-
 (defun %signal-exited (connection)
   "Signal the RPC-ERROR -32603 of an agent that exited; acp-protocol makes it
 an ACP-INTERNAL-ERROR with the same message and data."
@@ -510,7 +501,7 @@ an ACP-INTERNAL-ERROR with the same message and data."
   ;; HANDLER-CASE, not HANDLER-BIND: rpc-backend-stdio may signal "peer closed"
   ;; under its state lock, and %SIGNAL-EXITED waits; unwind first.
   (handler-case (call-next-method)
-    ((and rpc-protocol:rpc-error (satisfies %peer-closed-error-p)) ()
+    (rpc-backend-stdio:stdio-rpc-peer-closed ()
       (%signal-exited (%transport-connection transport)))))
 
 (defmethod rpc-protocol:backend-rpc-notify :around
@@ -519,7 +510,7 @@ an ACP-INTERNAL-ERROR with the same message and data."
   (let ((connection (%transport-connection transport)))
     (handler-case (call-next-method)
       ;; A write to a dead agent's stdin.
-      (stream-error (e)
+      (rpc-backend-stdio:stdio-rpc-peer-closed (e)
         (if (%await-state connection 1 (lambda () (%exited connection)))
             (%signal-exited connection)
             (error e))))))

@@ -111,6 +111,17 @@
       (ok (nth-value 2 (call-within 15 (lambda () (stdio:close-acp-connection conn))))
           "close returns"))))
 
+;;; 0.1.2 (#5): a notification reports the agent's exit as a request does.
+(deftest notifying-an-exited-agent-reports-the-exit
+  (multiple-value-bind (conn ra) (stdio:spawn-acp-agent '("sh" "-c" "exit 3"))
+    (unwind-protect
+         (progn
+           (ok (eql 3 (stdio:wait-acp-connection conn :timeout 20)))
+           (let ((c (handler-case (progn (cancel ra "s-1") nil)
+                      (error (c) c))))
+             (ok (search "exited with code 3" (princ-to-string c)) (d c))))
+      (stdio:close-acp-connection conn :timeout 5))))
+
 (deftest child-hung-agent-is-killed-after-the-grace-period
   (with-child (conn ra :env (("ACP_FIXTURE_MODE" . "hang")))
     (ok (initialize-child ra))
