@@ -1,10 +1,10 @@
 (defsystem "acp-backend-stdio"
-  :version "0.1.1"
+  :version "0.1.2"
   :description "stdio transport for acp-protocol: newline-delimited JSON-RPC over an agent process's stdin / stdout (serve-acp-agent) and a client that spawns or connects to an agent (spawn-acp-agent, connect-acp-streams), through rpc-backend-stdio peer mode; requests a client pipelines after initialize are handled after it"
   :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "acp-protocol" "0.1.0")
-               (:version "rpc-backend-stdio" "0.4.1")
+               (:version "rpc-backend-stdio" "0.9.0")
                "rpc-protocol" "rpc-protocol-json"
                (:version "process-protocol" "0.4.0")
                (:version "process-backend-uiop" "0.3.4")
